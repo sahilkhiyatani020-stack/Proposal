@@ -936,6 +936,36 @@
       }
     }
 
+    /* Floating background music toggle */
+    .music-toggle {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      z-index: 30;
+      margin-top: 0;
+      padding: 8px 14px;
+      min-height: 38px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #6b2d44;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 117, 143, 0.45);
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(255, 77, 109, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .music-toggle.is-playing {
+      background: linear-gradient(135deg, rgba(255, 77, 109, 0.9), rgba(255, 117, 143, 0.9));
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.6);
+    }
+
     /* Prevent sticky hover effects on touchscreens */
     @media (hover: none) {
       button:hover:not(:disabled) {
@@ -947,6 +977,10 @@
 </head>
 
 <body>
+  <audio id="bgMusic" src="./agha_om_shanti.mp3" loop autoplay preload="auto"></audio>
+  <button type="button" class="music-toggle" id="musicToggle" aria-label="Toggle background music">
+    🔇 Tap for Music
+  </button>
 
   <div id="content">
     <!-- 4 corner teddy bears (shown on first image) -->
@@ -1390,6 +1424,48 @@
       reasonBox.classList.add('hidden');
       statusMsg.innerHTML = "Thank you for being honest, Sakshi. 🤍<br>Your message has been received, and I truly respect your decision.";
       statusMsg.classList.remove('hidden');
+    });
+
+    // ============================================================
+    // CONTINUOUS BACKGROUND MUSIC (loops automatically)
+    // ============================================================
+    const bgMusic = document.getElementById('bgMusic');
+    const musicToggle = document.getElementById('musicToggle');
+    let userPausedMusic = false;
+
+    function updateMusicUI() {
+      const playing = !bgMusic.paused;
+      musicToggle.classList.toggle('is-playing', playing);
+      musicToggle.textContent = playing ? '🎵 Playing' : '🔇 Tap for Music';
+    }
+
+    async function tryPlayMusic() {
+      if (userPausedMusic || !bgMusic.paused) return;
+      try {
+        bgMusic.volume = 0.7;
+        await bgMusic.play();
+        updateMusicUI();
+      } catch (_) {
+        updateMusicUI();
+      }
+    }
+
+    musicToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (bgMusic.paused) {
+        userPausedMusic = false;
+        tryPlayMusic();
+      } else {
+        userPausedMusic = true;
+        bgMusic.pause();
+        updateMusicUI();
+      }
+    });
+
+    // Try autoplay immediately, and also start seamlessly on first tap/click anywhere
+    tryPlayMusic();
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(evt => {
+      document.addEventListener(evt, tryPlayMusic, { passive: true });
     });
 
     // Start on first image
