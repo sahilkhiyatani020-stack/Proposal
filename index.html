@@ -936,34 +936,67 @@
       }
     }
 
-    /* Floating background music toggle */
-    .music-toggle {
+    /* Welcome overlay so music starts seamlessly on first tap without a music button */
+    .welcome-overlay {
       position: fixed;
-      top: max(14px, env(safe-area-inset-top));
-      right: max(14px, env(safe-area-inset-right));
-      z-index: 30;
-      margin-top: 0;
-      padding: 8px 14px;
-      min-height: 38px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #6b2d44;
-      background: rgba(255, 255, 255, 0.78);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1.5px solid rgba(255, 117, 143, 0.45);
-      border-radius: 999px;
-      box-shadow: 0 6px 16px rgba(255, 77, 109, 0.18);
+      inset: 0;
+      z-index: 50;
+      background: linear-gradient(135deg, #ffd6e7, #ffe6f0, #ffc2d9, #ffe0ec);
+      background-size: 300% 300%;
+      animation: gradientShift 10s ease infinite;
       display: flex;
+      justify-content: center;
       align-items: center;
-      gap: 6px;
+      padding: 20px;
       cursor: pointer;
+      transition: opacity 0.6s ease, transform 0.6s ease;
     }
 
-    .music-toggle.is-playing {
-      background: linear-gradient(135deg, rgba(255, 77, 109, 0.9), rgba(255, 117, 143, 0.9));
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.6);
+    .welcome-overlay.fade-out {
+      opacity: 0;
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+
+    .welcome-card {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      border-radius: 30px;
+      padding: clamp(28px, 6vw, 42px) clamp(22px, 6vw, 38px);
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 22px 55px rgba(255, 77, 109, 0.24);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      animation: cardFloat 3.5s ease-in-out infinite;
+    }
+
+    .welcome-icon {
+      font-size: clamp(3rem, 11vw, 4rem);
+      animation: heartbeat 1.5s ease-in-out infinite;
+      filter: drop-shadow(0 6px 14px rgba(255, 77, 109, 0.35));
+    }
+
+    .welcome-title {
+      font-size: clamp(1.5rem, 6vw, 2rem);
+      font-weight: 800;
+      color: #2b1b24;
+    }
+
+    .welcome-sub {
+      font-size: clamp(0.95rem, 3.8vw, 1.08rem);
+      color: #6b2d44;
+      line-height: 1.5;
+    }
+
+    .welcome-btn {
+      margin-top: 8px;
+      animation: pulseGlow 1.8s ease-in-out infinite;
     }
 
     /* Prevent sticky hover effects on touchscreens */
@@ -977,10 +1010,16 @@
 </head>
 
 <body>
-  <audio id="bgMusic" src="./agha_om_shanti.mp3" loop autoplay preload="auto"></audio>
-  <button type="button" class="music-toggle" id="musicToggle" aria-label="Toggle background music">
-    🔇 Tap for Music
-  </button>
+  <audio id="bgMusic" src="./agha_om_shanti.mp3" loop autoplay playsinline preload="auto"></audio>
+
+  <div class="welcome-overlay" id="welcomeOverlay">
+    <div class="welcome-card">
+      <div class="welcome-icon">💌</div>
+      <div class="welcome-title">For You, Sakshi 🤍</div>
+      <div class="welcome-sub">I made something special for you...</div>
+      <button type="button" class="welcome-btn" id="openSurpriseBtn">Open Surprise ✨</button>
+    </div>
+  </div>
 
   <div id="content">
     <!-- 4 corner teddy bears (shown on first image) -->
@@ -1427,45 +1466,37 @@
     });
 
     // ============================================================
-    // CONTINUOUS BACKGROUND MUSIC (loops automatically)
+    // AUTOMATIC CONTINUOUS BACKGROUND MUSIC (no music button needed)
     // ============================================================
     const bgMusic = document.getElementById('bgMusic');
-    const musicToggle = document.getElementById('musicToggle');
-    let userPausedMusic = false;
+    const welcomeOverlay = document.getElementById('welcomeOverlay');
+    let surpriseOpened = false;
 
-    function updateMusicUI() {
-      const playing = !bgMusic.paused;
-      musicToggle.classList.toggle('is-playing', playing);
-      musicToggle.textContent = playing ? '🎵 Playing' : '🔇 Tap for Music';
+    function startMusicNow() {
+      if (!bgMusic.paused) return;
+      bgMusic.volume = 0.75;
+      bgMusic.play().catch(() => {});
     }
 
-    async function tryPlayMusic() {
-      if (userPausedMusic || !bgMusic.paused) return;
-      try {
-        bgMusic.volume = 0.7;
-        await bgMusic.play();
-        updateMusicUI();
-      } catch (_) {
-        updateMusicUI();
-      }
+    function openSurprise(e) {
+      if (surpriseOpened) return;
+      surpriseOpened = true;
+      startMusicNow();
+
+      const cx = (e && e.clientX) || window.innerWidth / 2;
+      const cy = (e && e.clientY) || window.innerHeight / 2;
+      burstHearts(cx, cy, 18);
+
+      welcomeOverlay.classList.add('fade-out');
+      setTimeout(() => welcomeOverlay.remove(), 620);
     }
 
-    musicToggle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (bgMusic.paused) {
-        userPausedMusic = false;
-        tryPlayMusic();
-      } else {
-        userPausedMusic = true;
-        bgMusic.pause();
-        updateMusicUI();
-      }
-    });
+    welcomeOverlay.addEventListener('click', openSurprise);
 
-    // Try autoplay immediately, and also start seamlessly on first tap/click anywhere
-    tryPlayMusic();
+    // Attempt autoplay immediately on load + guarantee start on any interaction
+    startMusicNow();
     ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(evt => {
-      document.addEventListener(evt, tryPlayMusic, { passive: true });
+      document.addEventListener(evt, startMusicNow, { passive: true });
     });
 
     // Start on first image
